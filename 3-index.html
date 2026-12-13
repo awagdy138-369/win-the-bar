@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141a3a">
+<title>اكسب المازورة — لعبة كوتشينة موسيقية</title>
+<style>
+:root{
+  --bg:#0d1130; --bg2:#1a2050; --panel:#222a5e; --panel2:#2c3570;
+  --ink:#f6f7ff; --muted:#a9b0e0; --line:#3a4485;
+  --gold:#ffd166; --good:#31d0a5; --bad:#ff5d7a;
+  --v-half:#8b5cf6; --v-one:#f97316; --v-two:#2f8ff5; --v-three:#12b3a0; --v-four:#e23a4e; --v-rest:#6b7280;
+  --r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
+  color:var(--ink); min-height:100vh;
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #2b3480 0%, transparent 60%),
+    radial-gradient(900px 500px at 10% 110%, #3a1d63 0%, transparent 55%),
+    linear-gradient(180deg,var(--bg) 0%, var(--bg2) 100%);
+  background-attachment:fixed;
+  padding:14px 12px 40px;
+}
+.wrap{max-width:820px;margin:0 auto}
+h1{font-size:clamp(22px,5.2vw,32px);margin:0;letter-spacing:.5px}
+.sub{color:var(--muted);font-size:14px;margin-top:2px}
+header{text-align:center;margin-bottom:12px}
+.note{display:inline-block;vertical-align:-6px;margin-inline-start:6px}
+
+/* ---------- panels ---------- */
+.card-panel{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+  border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;
+  box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tag{font-size:13px;color:var(--muted)}
+.pill{background:rgba(255,255,255,.09);border:1px solid var(--line);border-radius:999px;
+  padding:4px 12px;font-size:13px;font-weight:700}
+.pill.on{background:var(--gold);color:#2b2100;border-color:var(--gold)}
+
+/* ---------- buttons ---------- */
+button{font-family:inherit;font-size:16px;font-weight:800;color:var(--ink);cursor:pointer;
+  border-radius:14px;border:1px solid var(--line);background:var(--panel2);padding:12px 18px;
+  transition:transform .08s ease,filter .15s ease}
+button:active{transform:scale(.97)}
+button.primary{background:linear-gradient(180deg,#ffd166,#f5a524);color:#332200;border-color:#f5a524;
+  box-shadow:0 6px 18px rgba(245,165,36,.35)}
+button.ghost{background:transparent}
+button.pcard{font-weight:800;appearance:none;-webkit-appearance:none}
+button:disabled{opacity:.4;filter:grayscale(.4);cursor:default}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.mode{text-align:center;padding:16px 10px;line-height:1.5}
+.mode b{display:block;font-size:17px;margin-bottom:4px}
+.mode span{font-size:12.5px;font-weight:600;color:var(--muted)}
+.mode.sel{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,209,102,.45) inset}
+
+/* ---------- opponents ---------- */
+.seat{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.seat .name{font-weight:800;font-size:15px}
+.seat .dots{display:flex;gap:4px;margin-inline-start:auto}
+.dot{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.15);border:1px solid var(--line)}
+.dot.win{background:var(--gold);border-color:var(--gold);box-shadow:0 0 10px rgba(255,209,102,.6)}
+.mini-cards{display:flex;gap:3px;margin-top:8px}
+.mini{width:16px;height:24px;border-radius:4px;background:linear-gradient(145deg,#4a55a8,#2a3270);
+  border:1px solid #5b66c0}
+
+/* ---------- the bar ---------- */
+.bar-head{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.bar-head h2{font-size:16px;margin:0}
+#barCount{font-size:20px;font-weight:900;color:var(--gold)}
+.meter{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 12px}
+.meter i{height:9px;border-radius:6px;background:rgba(255,255,255,.12);transition:background .2s}
+.meter i.on{background:var(--good);box-shadow:0 0 10px rgba(49,208,165,.5)}
+.meter i.over{background:var(--bad)}
+.bar-cards{display:flex;gap:8px;flex-wrap:wrap;min-height:96px;align-items:center;
+  background:rgba(0,0,0,.22);border:1px dashed var(--line);border-radius:14px;padding:10px}
+.bar-cards .empty{color:var(--muted);font-size:13.5px;margin:auto}
+.bar-cards.bust{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* ---------- cards ---------- */
+.hand{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.pcard{width:88px;border-radius:14px;padding:8px 6px 10px;text-align:center;cursor:pointer;
+  border:2px solid rgba(255,255,255,.18);background:linear-gradient(180deg,#fbfbff,#e6e8f7);color:#171a35;
+  box-shadow:0 6px 16px rgba(0,0,0,.35);transition:transform .12s ease,box-shadow .12s ease;
+  user-select:none;position:relative}
+.pcard:hover{transform:translateY(-4px)}
+.pcard.playable{border-color:var(--gold)}
+.pcard.dead{opacity:.55}
+.pcard.tiny{width:62px;padding:5px 3px 7px;cursor:default;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.pcard.tiny:hover{transform:none}
+.pcard .glyph{display:block;color:#1a1e3d;line-height:0;margin:2px 0 4px}
+.pcard .val{display:block;font-size:15px;font-weight:900;letter-spacing:.3px}
+.pcard .nm{display:block;font-size:10.5px;font-weight:700;color:#555c8a;margin-top:2px}
+.pcard .chip{position:absolute;inset-inline-start:6px;top:6px;font-size:10px;font-weight:900;
+  background:#171a35;color:#fff;border-radius:999px;padding:1px 7px}
+.pcard.tiny .val{font-size:12px}
+.pcard.tiny .nm{font-size:8.5px}
+.pcard.rest{background:linear-gradient(180deg,#f0f1f7,#d7d9e8)}
+
+/* ---------- messages ---------- */
+#msg{min-height:26px;text-align:center;font-weight:800;font-size:15px;margin:10px 0 4px;color:var(--gold)}
+#msg.bad{color:var(--bad)} #msg.good{color:var(--good)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+#claimBtn.glow{animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(255,209,102,.18)}}
+
+/* ---------- overlay ---------- */
+#overlay{position:fixed;inset:0;background:rgba(8,10,28,.82);display:none;align-items:center;
+  justify-content:center;padding:20px;z-index:50}
+#overlay.show{display:flex}
+.modal{background:linear-gradient(180deg,#28306a,#1a2050);border:2px solid var(--gold);
+  border-radius:22px;padding:24px 20px;text-align:center;max-width:420px;width:100%}
+.modal h3{margin:0 0 6px;font-size:26px;color:var(--gold)}
+.modal p{margin:6px 0 16px;color:var(--muted);font-size:14.5px;line-height:1.7}
+
+/* ---------- rules ---------- */
+#rules h2{font-size:20px;margin:0 0 10px}
+#rules h3{font-size:16px;margin:18px 0 8px;color:var(--gold)}
+#rules p,#rules li{font-size:14.5px;line-height:1.85;color:#e7e9ff}
+#rules ol,#rules ul{padding-inline-start:20px;margin:6px 0}
+#rules table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+#rules th,#rules td{border:1px solid var(--line);padding:8px 6px;text-align:center}
+#rules th{background:rgba(255,255,255,.07);font-size:13px}
+#rules td .nm{font-size:12px;color:var(--muted);display:block}
+#rules .tip{background:rgba(49,208,165,.1);border:1px solid rgba(49,208,165,.4);
+  border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.8;margin-top:14px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:18px}
+@media(max-width:420px){
+  .pcard{width:76px} .pcard .val{display:block;font-size:13.5px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>اكسب المازورة</h1>
+    <div class="sub">لعبة كوتشينة موسيقية — كوّن ٤ عدّات بالظبط</div>
+  </header>
+
+  <!-- start -->
+  <section id="startScreen" class="card-panel">
+    <div class="tag">اختار طريقة اللعب:</div>
+    <div class="modes">
+      <button class="mode sel" id="mSolo" data-mode="solo"><b>ضد الكمبيوتر</b><span>لاعب واحد</span></button>
+      <button class="mode" id="mDuo" data-mode="duo"><b>لاعبين</b><span>على نفس الجهاز</span></button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div class="tag" id="startHint">الكمبيوتر هيلعب معاك، وأول واحد ياخد ٥ مازورات يكسب.</div>
+    </div>
+    <button class="primary" id="startBtn" style="width:100%;margin-top:12px;font-size:19px">ابدأ اللعب</button>
+  </section>
+
+  <!-- board -->
+  <section id="board" style="display:none">
+    <div class="card-panel">
+      <div class="seat">
+        <div class="name" id="oppName">الكمبيوتر</div>
+        <span class="tag" id="oppCount"></span>
+        <div class="dots" id="oppDots"></div>
+      </div>
+      <div class="mini-cards" id="oppMini"></div>
+    </div>
+
+    <div class="card-panel">
+      <div class="bar-head">
+        <h2>المازورة</h2>
+        <span id="barCount">٠ / ٤</span>
+        <button class="ghost" id="listenBtn" style="margin-inline-start:auto;padding:6px 12px;font-size:13px">🔊 اسمعها</button>
+      </div>
+      <div class="meter" id="meter"><i></i><i></i><i></i><i></i></div>
+      <div class="bar-cards" id="barCards"><div class="empty">المازورة فاضية — ابدأ بورقة</div></div>
+    </div>
+
+    <div class="card-panel">
+      <div class="seat">
+        <div class="name" id="youName">انت</div>
+        <span class="tag" id="turnTag"></span>
+        <div class="dots" id="youDots"></div>
+      </div>
+      <div id="msg"></div>
+      <div class="hand" id="hand"></div>
+      <div class="actions">
+        <button class="primary" id="claimBtn" disabled>مازورة! ✓</button>
+        <button id="passBtn" disabled>باص</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- rules -->
+  <section id="rules" class="card-panel">
+    <h2>How to play — طريقة اللعب</h2>
+    <p><b>الفكرة:</b> كل ورقة في الكوتشينة دي نغمة أو سكتة، وكل نغمة ليها عدد عدّات.
+    المازورة الواحدة فيها <b>٤ عدّات بالظبط</b>. اللي يكمّل المازورة لأربع عدّات ويقول
+    «مازورة!» بياخد المازورة وبياخد نقطة. اللي يزوّد عن أربع بيخسر الورقة اللي لعبها.</p>
+
+    <h3>ورق اللعبة وقيمه</h3>
+    <table>
+      <tr><th>الورقة</th><th>الاسم</th><th>العدّات</th></tr>
+      <tr><td id="t0"></td><td>ثُمن <span class="nm">Eighth note</span></td><td>½</td></tr>
+      <tr><td id="t1"></td><td>ربع <span class="nm">Quarter note</span></td><td>١</td></tr>
+      <tr><td id="t2"></td><td>نصف <span class="nm">Half note</span></td><td>٢</td></tr>
+      <tr><td id="t3"></td><td>نصف منقوط <span class="nm">Dotted half</span></td><td>٣</td></tr>
+      <tr><td id="t4"></td><td>كاملة <span class="nm">Whole note</span></td><td>٤</td></tr>
+      <tr><td id="t5"></td><td>سكتة ربع <span class="nm">Quarter rest</span></td><td>١ سكوت</td></tr>
+      <tr><td id="t6"></td><td>سكتة نصف <span class="nm">Half rest</span></td><td>٢ سكوت</td></tr>
+    </table>
+
+    <h3>خطوات اللعب</h3>
+    <ol>
+      <li>كل لاعب بيبدأ بـ <b>٥ ورقات</b> في إيده، والمازورة في النص فاضية (٠ عدّة).</li>
+      <li>اللاعب اللي عليه الدور يلعب <b>ورقة واحدة</b> من إيده، وقيمتها بتتضاف للمازورة.</li>
+      <li>لو المجموع بقى <b>٤ عدّات بالظبط</b>، زرار «مازورة!» بينوّر — دوس عليه وانت هتاخد المازورة.</li>
+      <li>لو المجموع <b>أقل من ٤</b>، الدور بيعدّي للاعب التاني وهو بيكمّل نفس المازورة.</li>
+      <li>لو المجموع <b>عدّى ٤</b>، الورقة اللي لعبتها بتضيع من إيدك والمازورة بتبدأ من أول وجديد.</li>
+      <li>لو مفيش ولا ورقة في إيدك تنفع (كلها هتعدّي الأربعة)، اضغط <b>باص</b> والدور يعدّي.</li>
+      <li>بعد ما تلعب ورقة، بتسحب ورقة جديدة مكانها. اللي ياخد مازورة بيكمّل إيده لـ٥ ورقات.</li>
+      <li><b>أول واحد ياخد ٥ مازورات يكسب اللعبة.</b> ولو الورق خلص، بيتخلط تاني ويكمّلوا.</li>
+    </ol>
+
+    <h3>ليه اللعبة دي مفيدة في الحصة</h3>
+    <ul>
+      <li>الطفل بيعدّ الإيقاع بصوته وإيده لحد ما يوصل ٤ — ده أساس المازورة ٤/٤.</li>
+      <li>بيفرّق بين شكل النغمة وقيمتها: الثُمن نص عدّة، الربع عدّة، النص عدّتين، الكاملة أربعة.</li>
+      <li>السكتة بتتعلّم زي النغمة: السكوت جزء من المازورة مش فراغ.</li>
+      <li>زرار «اسمعها» بيشغّل عدّات المازورة اللي بنيتها، فالطفل بيسمع اللي عمله.</li>
+    </ul>
+
+    <div class="tip"><b>نصيحة للمدرّس:</b> خلّي الطفل يقول القيمة بصوت عالي قبل ما يلعب الورقة
+    («دي نص… فاضل نصّين»). اللعبة بتحسب لوحدها، لكن الكلام هو اللي بيثبّت المعلومة.</div>
+  </section>
+
+  <footer>لعبة تعليمية من صنع Instinct — كل الأصوات متولّدة داخل الصفحة، مفيش ملفات صوت خارجية.</footer>
+</div>
+
+<div id="overlay"><div class="modal">
+  <h3 id="ovTitle">مازورة!</h3>
+  <p id="ovText"></p>
+  <button class="primary" id="ovBtn" style="width:100%">كمّل</button>
+</div></div>
+<script>
+"use strict";
+/* ================= الأصوات (Web Audio) ================= */
+var AC=null;
+function audio(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; } } if(AC&&AC.state==="suspended") AC.resume(); return AC; }
+function tone(freq,dur,type,vol,when){
+  var ac=audio(); if(!ac) return;
+  var t0=ac.currentTime+(when||0);
+  var o=ac.createOscillator(), g=ac.createGain();
+  o.type=type||"sine"; o.frequency.setValueAtTime(freq,t0);
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(vol||0.25,t0+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+(dur||0.3));
+  o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0+(dur||0.3)+0.05);
+}
+function noise(dur,vol,when){
+  var ac=audio(); if(!ac) return;
+  var t0=ac.currentTime+(when||0);
+  var len=Math.floor(ac.sampleRate*(dur||0.12));
+  var buf=ac.createBuffer(1,len,ac.sampleRate), d=buf.getChannelData(0);
+  for(var i=0;i<len;i++){ d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2); }
+  var s=ac.createBufferSource(), g=ac.createGain();
+  s.buffer=buf; g.gain.value=vol||0.12; s.connect(g); g.connect(ac.destination); s.start(t0);
+}
+var PITCH={half:1046.5,one:880,two:659.25,three:523.25,four:392,rest:0};
+function playCardSound(kind){
+  var p=PITCH[kind]||880;
+  if(kind==="rest"){ noise(0.18,0.1); tone(220,0.12,"sine",0.06,0.02); return; }
+  tone(p,0.42,"triangle",0.22);
+  tone(p*2,0.22,"sine",0.07,0.01);
+  tone(p*0.5,0.35,"sine",0.08,0.0);
+}
+function playWin(){
+  [523.25,659.25,783.99,1046.5].forEach(function(f,i){ tone(f,0.42,"triangle",0.2,i*0.11); });
+  tone(1567.98,0.7,"sine",0.1,0.46);
+}
+function playBust(){
+  tone(196,0.28,"sawtooth",0.12,0); tone(146.83,0.45,"sawtooth",0.13,0.14); noise(0.25,0.08,0.02);
+}
+function playClick(when){ noise(0.06,0.14,when); tone(1200,0.05,"square",0.05,when); }
+function playBar(beats){
+  var n=Math.max(1,Math.round(beats));
+  for(var i=0;i<n;i++) playClick(i*0.42);
+}
+/* ================= أشكال النوتة (SVG) ================= */
+function noteSVG(kind,size){
+  var s=size||40, head='', stem='', extra='';
+  var filled = (kind==="half"||kind==="one");
+  var hollow = (kind==="two"||kind==="three"||kind==="four");
+  if(filled||hollow){
+    head='<ellipse cx="20" cy="42" rx="9.6" ry="7" transform="rotate(-18 20 42)" '+
+      (filled?'fill="currentColor"':'fill="none" stroke="currentColor" stroke-width="3.4"')+'/>';
+  }
+  if(filled||hollow||kind==="two"||kind==="three"){
+    if(kind!=="four") stem='<rect x="27.4" y="12" width="2.6" height="30" fill="currentColor"/>';
+  }
+  if(kind==="half") extra='<path d="M30 12 q10 6 8 18 q-2 -9 -8 -12 z" fill="currentColor"/>';
+  if(kind==="three") extra='<circle cx="34.5" cy="42" r="2.9" fill="currentColor"/>';
+  if(kind==="rest"||kind==="rest1"){
+    head=''; stem='';
+    extra='<path d="M24 16 q-9 6 -3 12 q6 6 -2 10 q-5 3 -3 8" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>';
+  }
+  if(kind==="rest2"){
+    head=''; stem='';
+    extra='<rect x="14" y="30" width="20" height="6.5" rx="2" fill="currentColor"/>';
+  }
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 44 56" aria-hidden="true">'+head+stem+extra+'</svg>';
+}
+/* ================= الورق ================= */
+var TYPES=[
+  {kind:"half",  v:0.5, ar:"ثُمن",       en:"Eighth",       color:"var(--v-half)"},
+  {kind:"one",   v:1,   ar:"ربع",        en:"Quarter",      color:"var(--v-one)"},
+  {kind:"two",   v:2,   ar:"نصف",        en:"Half",         color:"var(--v-two)"},
+  {kind:"three", v:3,   ar:"نصف منقوط",  en:"Dotted half",  color:"var(--v-three)"},
+  {kind:"four",  v:4,   ar:"كاملة",      en:"Whole",        color:"var(--v-four)"},
+  {kind:"rest1", v:1,   ar:"سكتة ربع",   en:"Quarter rest", color:"var(--v-rest)", rest:true},
+  {kind:"rest2", v:2,   ar:"سكتة نصف",   en:"Half rest",    color:"var(--v-rest)", rest:true}
+];
+function typeOf(kind){ for(var i=0;i<TYPES.length;i++){ if(TYPES[i].kind===kind) return TYPES[i]; } return TYPES[0]; }
+var DECK_PLAN=[["half",10],["one",12],["two",8],["three",3],["four",3],["rest1",4],["rest2",4]];
+var TARGET=4, WIN_BARS=5, HAND_SIZE=5;
+var G=null, mode="solo";
+function arNum(n){ var d="٠١٢٣٤٥٦٧٨٩"; return String(n).replace(/[0-9]/g,function(c){return d[+c];}); }
+function beatLabel(v){ return v===0.5?"½":arNum(v); }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function buildDeck(){
+  var d=[], id=0;
+  DECK_PLAN.forEach(function(p){ for(var i=0;i<p[1];i++){ d.push({id:++id,kind:p[0]}); } });
+  return shuffle(d);
+}
+function newGame(m){
+  mode=m;
+  G={ deck:buildDeck(), discard:[], bar:[], total:0, turn:0, awaitClaim:false, over:false,
+      players:[ {name:"انت", hand:[], bars:0}, {name:(m==="solo"?"الكمبيوتر":"لاعب ٢"), hand:[], bars:0} ] };
+  for(var i=0;i<HAND_SIZE;i++){ drawCard(0); drawCard(1); }
+  render();
+}
+function drawCard(p){
+  if(!G.deck.length){ G.deck=shuffle(G.discard.slice()); G.discard=[]; }
+  if(!G.deck.length) return;
+  G.players[p].hand.push(G.deck.pop());
+}
+function refill(p){ while(G.players[p].hand.length<HAND_SIZE && (G.deck.length||G.discard.length)){ drawCard(p); } }
+</script>
+<script>
+/* ================= منطق اللعب ================= */
+var $=function(id){ return document.getElementById(id); };
+function isSolo(){ return mode==="solo"; }
+function humanTurn(){ return isSolo()? G.turn===0 : true; }
+function playable(card){ return G.total+typeOf(card.kind).v<=TARGET; }
+function anyPlayable(p){ return G.players[p].hand.some(playable); }
+function setMsg(txt,cls){ var m=$("msg"); m.textContent=txt||""; m.className=cls||""; }
+function totLabel(v){
+  if(v===0) return "٠";
+  var w=Math.floor(v), f=v-w;
+  return (w?arNum(w):"")+(f?"½":"");
+}
+function who(p){ return (p===0)? (isSolo()?"انت":"لاعب ١") : (isSolo()?"الكمبيوتر":"لاعب ٢"); }
+
+function playCard(p,idx){
+  if(G.over||G.awaitClaim||p!==G.turn) return;
+  var card=G.players[p].hand[idx]; if(!card) return;
+  var t=typeOf(card.kind), nt=G.total+t.v;
+  G.armed=null;
+  if(nt>TARGET){
+    G.players[p].hand.splice(idx,1);
+    G.discard.push(card);
+    G.bar.forEach(function(c){ G.discard.push(c); });
+    G.bar=[]; G.total=0; G.passStreak=0;
+    playBust();
+    $("barCards").classList.add("bust");
+    setTimeout(function(){ $("barCards").classList.remove("bust"); },450);
+    setMsg(who(p)+" زوّد! الورقة ضاعت والمازورة بتبدأ من جديد","bad");
+    G.turn=1-p; render(); afterTurn(); return;
+  }
+  G.players[p].hand.splice(idx,1);
+  G.bar.push(card); G.total=nt; G.passStreak=0;
+  playCardSound(t.rest?"rest":t.kind);
+  drawCard(p);
+  if(G.total===TARGET){
+    G.awaitClaim=true; G.claimer=p;
+    var mine=(isSolo()? p===0 : true);
+    setMsg(who(p)+" وصل ٤ عدّات"+(mine?" — دوس «مازورة!»":"…"),"good");
+    render(); if(!isSolo()||p===1){ setTimeout(function(){ if(G.awaitClaim) claim(); },900); }
+    return;
+  }
+  setMsg(who(p)+" لعب "+t.ar+" — المازورة بقت "+totLabel(G.total)+" من ٤");
+  G.turn=1-p; render(); afterTurn();
+}
+
+function claim(){
+  if(!G.awaitClaim||G.over) return;
+  var p=G.claimer;
+  G.awaitClaim=false; G.claimer=null;
+  G.players[p].bars++;
+  G.bar.forEach(function(c){ G.discard.push(c); });
+  G.bar=[]; G.total=0; G.passStreak=0;
+  playWin();
+  refill(p);
+  var done=G.players[p].bars>=WIN_BARS;
+  G.turn=1-p;
+  render();
+  if(done){ endGame(p); return; }
+  showOverlay("مازورة! 🎵",
+    who(p)+" كوّن ٤ عدّات بالظبط وخد المازورة. النتيجة: "+who(0)+" "+arNum(G.players[0].bars)+
+    " — "+who(1)+" "+arNum(G.players[1].bars), "كمّل", function(){
+      setMsg("مازورة جديدة — دور "+who(G.turn)); render(); afterTurn();
+    });
+}
+
+function pass(p){
+  if(G.over||G.awaitClaim) return;
+  G.passStreak=(G.passStreak||0)+1;
+  if(G.passStreak>=2){
+    G.bar.forEach(function(c){ G.discard.push(c); });
+    G.bar=[]; G.total=0; G.passStreak=0;
+    refill(0); refill(1);
+    setMsg("محدش عنده ورقة تنفع — المازورة بتبدأ من جديد","bad");
+    playBust();
+  } else {
+    setMsg(who(p)+" باص — مفيش ورقة تنفع");
+  }
+  G.turn=1-p; render(); afterTurn();
+}
+
+function endGame(p){
+  G.over=true;
+  var win=who(p);
+  $("ovTitle").textContent=(isSolo()&&p===1)?"الكمبيوتر كسب":"مبروك! 🏆";
+  $("ovText").textContent=win+" خد "+arNum(G.players[p].bars)+" مازورات وكسب اللعبة. "+
+    who(0)+" "+arNum(G.players[0].bars)+" — "+who(1)+" "+arNum(G.players[1].bars);
+  $("ovBtn").textContent="العب تاني";
+  $("overlay").classList.add("show");
+  $("ovBtn").onclick=function(){ $("overlay").classList.remove("show"); newGame(mode); };
+}
+
+function afterTurn(){
+  if(G.over) return;
+  if(isSolo() && G.turn===1){
+    setMsg("دور الكمبيوتر…");
+    setTimeout(aiPlay, 850);
+  }
+}
+
+function aiPlay(){
+  if(G.over) return;
+  if(G.awaitClaim){ claim(); return; }
+  if(G.turn!==1) return;
+  var hand=G.players[1].hand, best=-1, bestScore=-1e9;
+  for(var i=0;i<hand.length;i++){
+    var t=typeOf(hand[i].kind), nt=G.total+t.v, sc;
+    if(nt===TARGET) sc=1000;
+    else if(nt>TARGET) sc=-1000;
+    else{
+      var rem=TARGET-nt; sc=0;
+      var canFinish=hand.some(function(o){ return typeOf(o.kind).v===rem; });
+      if(canFinish) sc+=4;
+      if([0.5,1,2,3,4].indexOf(rem)<0) sc+=9;
+      if(rem===0.5) sc-=5;
+      sc-=t.v*0.25;
+      sc+=Math.random()*1.5;
+    }
+    if(sc>bestScore){ bestScore=sc; best=i; }
+  }
+  if(best<0||bestScore<=-500){ pass(1); return; }
+  // الكمبيوتر مش دايماً بياخد المازورة: أحياناً بيسيبها (عشان اللعبة تبقى ممتعة للطفل)
+  if(bestScore>=1000 && Math.random()<0.28){
+    var alt=-1, altV=-1;
+    for(var q=0;q<hand.length;q++){
+      var tv=typeOf(hand[q].kind).v;
+      if(G.total+tv<TARGET && tv>altV){ altV=tv; alt=q; }
+    }
+    if(alt>=0) best=alt;
+  }
+  playCard(1,best);
+}
+
+/* ================= الرسم ================= */
+function cardHTML(card,small,clickable){
+  var t=typeOf(card.kind);
+  var cls="pcard"+(small?" tiny":"");
+  var ok=playable(card);
+  if(!small){
+    if(ok) cls+=" playable"; else cls+=" dead";
+    if(G.armed===card.id) cls+=" armed";
+  }
+  var tag = small ? "div" : "button";
+  var inner='<span class="chip" style="background:'+t.color+'">'+beatLabel(t.v)+'</span>'+
+    '<span class="glyph">'+noteSVG(t.kind, small?26:38)+'</span>'+
+    '<span class="val">'+t.ar+'</span>'+
+    '<span class="nm">'+t.en+'</span>';
+  return '<'+tag+' type="button" class="'+cls+'" data-card="'+card.id+'" style="border-color:'+
+    (small?'rgba(0,0,0,.15)':(ok?'var(--gold)':'rgba(255,255,255,.18)'))+'">'+inner+'</'+tag+'>';
+}
+
+function render(){
+  if(!G) return;
+  var p0=G.players[0], p1=G.players[1];
+  $("oppName").textContent=who(1);
+  $("oppCount").textContent="("+arNum(p1.hand.length)+" ورق)";
+  $("youName").textContent=who(0);
+  var dotsO="",dotsY="";
+  for(var i=0;i<WIN_BARS;i++){
+    dotsO+='<div class="dot'+(i<p1.bars?" win":"")+'"></div>';
+    dotsY+='<div class="dot'+(i<p0.bars?" win":"")+'"></div>';
+  }
+  $("oppDots").innerHTML=dotsO; $("youDots").innerHTML=dotsY;
+  var mini=""; for(var j=0;j<p1.hand.length;j++) mini+='<div class="mini"></div>';
+  $("oppMini").innerHTML=mini;
+
+  $("barCount").textContent=totLabel(G.total)+" / ٤";
+  var m="";
+  for(var k=0;k<4;k++){ m+='<i class="'+(G.total>=k+1?"on":"")+'"></i>'; }
+  $("meter").innerHTML=m;
+
+  if(!G.bar.length){ $("barCards").innerHTML='<div class="empty">المازورة فاضية — ابدأ بورقة</div>'; }
+  else{ $("barCards").innerHTML=G.bar.map(function(c){ return cardHTML(c,true); }).join(""); }
+
+  var seat=isSolo()?0:G.turn;
+  var hand=G.players[seat].hand;
+  $("hand").innerHTML=hand.map(function(c){ return cardHTML(c,false); }).join("");
+
+  var myTurn=humanTurn()&&!G.over&&!G.awaitClaim;
+  $("turnTag").textContent = G.over? "خلصت" : (G.awaitClaim? "استنى التأكيد" : (myTurn? "دورك" : "دور "+who(G.turn)));
+  $("claimBtn").disabled = !(G.awaitClaim && humanTurn());
+  $("claimBtn").className = "primary"+(($("claimBtn").disabled)?"":" glow");
+  $("passBtn").disabled = !(myTurn && !anyPlayable(isSolo()?0:G.turn));
+  $("listenBtn").disabled = G.total<=0;
+
+  var cards=$("hand").querySelectorAll(".pcard");
+  cards.forEach(function(el){
+    el.onclick=function(){
+      if(!humanTurn()||G.over||G.awaitClaim) return;
+      var id=+el.getAttribute("data-card");
+      var idx=G.players[isSolo()?0:G.turn].hand.findIndex(function(c){ return c.id===id; });
+      if(idx<0) return;
+      var card=G.players[isSolo()?0:G.turn].hand[idx];
+      if(!playable(card) && G.armed!==card.id){
+        G.armed=card.id;
+        setMsg("الورقة دي هتعدّي ٤ وهتضيع من إيدك — اضغط عليها تاني لو مصر","bad");
+        el.classList.add("armed"); return;
+      }
+      playCard(isSolo()?0:G.turn, idx);
+    };
+  });
+}
+
+function showOverlay(title,text,btn,cb){
+  $("ovTitle").textContent=title; $("ovText").textContent=text; $("ovBtn").textContent=btn;
+  $("overlay").classList.add("show");
+  $("ovBtn").onclick=function(){ $("overlay").classList.remove("show"); if(cb) cb(); };
+}
+
+/* ================= التشغيل ================= */
+document.querySelectorAll(".mode").forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll(".mode").forEach(function(x){ x.classList.remove("sel"); });
+    b.classList.add("sel"); mode=b.getAttribute("data-mode");
+    $("startHint").textContent = mode==="solo"
+      ? "الكمبيوتر هيلعب معاك، وأول واحد ياخد ٥ مازورات يكسب."
+      : "لاعبين على نفس الجهاز، كل واحد بيلعب دوره. أول واحد ياخد ٥ مازورات يكسب.";
+  };
+});
+$("startBtn").onclick=function(){
+  audio();
+  $("startScreen").style.display="none";
+  $("board").style.display="block";
+  newGame(mode);
+  setMsg("دور "+who(G.turn)+" — العب ورقة");
+  setTimeout(function(){ $("board").scrollIntoView({behavior:"smooth",block:"start"}); },60);
+};
+$("claimBtn").onclick=function(){ claim(); };
+$("passBtn").onclick=function(){ if(!$("passBtn").disabled) pass(isSolo()?0:G.turn); };
+$("listenBtn").onclick=function(){ if(G.total>0) playBar(G.total); };
+[["t0","half"],["t1","one"],["t2","two"],["t3","three"],["t4","four"],["t5","rest1"],["t6","rest2"]]
+  .forEach(function(p){ var el=$(p[0]); if(el) el.innerHTML=noteSVG(p[1],34); });
+</script>
+</body>
+</html>
